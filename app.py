@@ -23,7 +23,7 @@ def load_trained_model():
     df["internet_access"] = df["internet_access"].map({"No": 0, "Yes": 1})
     df["pass_fail"] = df["pass_fail"].map({"Fail": 0, "Pass": 1})
 
-    X = df.drop(columns=["student_id", "pass_fail", "overall_percentage", "grade"])
+    X = df.drop(columns=["student_id", "pass_fail", "overall_percentage", 'final_exam_score', "grade"])
     y = df["pass_fail"]
 
     mean_cols = ["attendance_percentage", "sleep_hours_per_day"]
@@ -37,7 +37,7 @@ def load_trained_model():
     X[mean_cols] = X[mean_cols].fillna(X[mean_cols].mean())
     X[median_cols] = X[median_cols].fillna(X[median_cols].median())
 
-    X["pre_final_score"] = X[["assignment_score", "quiz_score", "midterm_score"]].mean(axis=1)
+    X["ca_score"] = X[["assignment_score", "quiz_score", "midterm_score"]].mean(axis=1)
     X.drop(columns=["assignment_score", "quiz_score", "midterm_score"], inplace=True)
 
     cat_cols = ["gender"]
@@ -92,13 +92,13 @@ with st.form("prediction_form"):
         quiz_score = st.number_input("Quiz", min_value=0.0, max_value=100.0, value=62.0, step=0.5)
     with s3:
         midterm_score = st.number_input("Midterm", min_value=0.0, max_value=100.0, value=65.0, step=0.5)
-    with s4:
-        final_exam_score = st.number_input("Final Exam", min_value=0.0, max_value=100.0, value=58.0, step=0.5)
+    #with s4:
+     #   final_exam_score = st.number_input("Final Exam", min_value=0.0, max_value=100.0, value=58.0, step=0.5)
 
     submitted = st.form_submit_button("Predict Outcome")
 
 if submitted:
-    pre_final_score = (assignment_score + quiz_score + midterm_score) / 3.0
+    ca_score = (assignment_score + quiz_score + midterm_score) / 3.0
 
     input_df = pd.DataFrame([{
         "age": age,
@@ -111,8 +111,8 @@ if submitted:
         "internet_access": 1 if internet_access == "Yes" else 0,
         "extracurricular_hours": extracurricular_hours,
         "parent_education": EDU_ORDER[parent_education],
-        "final_exam_score": final_exam_score,
-        "pre_final_score": pre_final_score,
+        #"final_exam_score": final_exam_score,
+        "ca_score": ca_score,
     }])
 
     prediction = model.predict(input_df)[0]
@@ -124,4 +124,4 @@ if submitted:
     else:
         st.error(f"Prediction: **FAIL / AT RISK** (Risk Probability: {probabilities[0] * 100:.1f}%)")
 
-    st.caption(f"Computed Pre-Final Coursework Average: {pre_final_score:.2f} / 100")
+    st.caption(f"Computed CA Coursework Average: {ca_score:.2f} / 100")
